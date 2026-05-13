@@ -1,0 +1,39 @@
+import os
+import sys
+import io
+from dotenv import load_dotenv # 导入加载工具
+from openai import OpenAI
+
+# 【核心步骤 A】修复 Windows 终端中文乱码
+if sys.stdout.encoding != 'utf-8':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+# 【核心步骤 B】读取 .env 文件里的 API Key
+load_dotenv("api_key.env") 
+
+# 初始化客户端
+client = OpenAI(
+    api_key=os.getenv("DASHSCOPE_API_KEY"), # 从系统环境变量里拿 Key
+    base_url="https://dashscope.aliyuncs.com/api/v2/apps/protocols/compatible-mode/v1",
+)
+#全量输出
+response = client.responses.create(
+    model="qwen3.6-plus",
+    input="9.9和9.11哪个大？",
+    extra_body={
+        "enable_thinking": False  # 启用思考模式
+    }
+)
+ 
+# 遍历输出项
+for item in response.output:
+    if item.type == "reasoning":
+        # 打印推理过程摘要
+        print("【推理过程】")
+        for summary in item.summary:
+            print(summary.text[:500])  # 截取前500字符
+        print()
+    elif item.type == "message":
+        # 打印最终答案
+        print("【最终答案】")
+        print(item.content[0].text)
